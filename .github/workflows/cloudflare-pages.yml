@@ -1,0 +1,45 @@
+name: Publicar no Cloudflare Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-tela-livre
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_BASE_PATH: ''
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Verificar configurações do Supabase
+        run: |
+          test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "::error::Defina NEXT_PUBLIC_SUPABASE_URL nas variáveis do repositório."; exit 1; }
+          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Defina NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY nas variáveis do repositório."; exit 1; }
+      - run: npm run build
+      - name: Publicar a build
+        env:
+          CLOUDFLARE_ACCOUNT_ID: '522ee8f9d95f236d100019a89995b965'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Adicione o secret CLOUDFLARE_API_TOKEN para habilitar a publicação."
+            exit 1
+          fi
+          npx --yes wrangler@4.170.0 pages deploy out --project-name=tela-livre --branch=master --commit-hash="$GITHUB_SHA"
