@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
+      - run: npm install --include=optional --no-audit --no-fund
       - name: Verificar configurações do Supabase
         run: |
           test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "::error::Defina NEXT_PUBLIC_SUPABASE_URL nas variáveis do repositório."; exit 1; }
