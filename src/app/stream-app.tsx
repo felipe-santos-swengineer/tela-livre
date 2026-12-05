@@ -8,6 +8,12 @@ import { useSearchParams } from "next/navigation";
 type Mode = "home" | "host" | "watch";
 type Resolution = "720p" | "1080p";
 type FrameRate = 15 | 30 | 60;
+
+const screenBitrates: Record<Resolution, Record<FrameRate, number>> = {
+  "720p": { 15: 2_500_000, 30: 4_000_000, 60: 6_000_000 },
+  "1080p": { 15: 4_000_000, 30: 6_000_000, 60: 10_000_000 },
+};
+
 type Signal =
   | { type: "offer" | "answer"; sdp: RTCSessionDescriptionInit }
   | { type: "candidate"; candidate: RTCIceCandidateInit };
@@ -98,7 +104,7 @@ export default function StreamApp() {
   const [status, setStatus] = useState(
     initialRoom ? "Transmissão pronta para assistir" : "Pronto para começar",
   );
-  const [resolution, setResolution] = useState<Resolution>("720p");
+  const [resolution, setResolution] = useState<Resolution>("1080p");
   const [frameRate, setFrameRate] = useState<FrameRate>(30);
   const [includeAudio, setIncludeAudio] = useState(true);
   const [error, setError] = useState("");
@@ -251,7 +257,7 @@ export default function StreamApp() {
       capturedStream = stream;
       const screenTrack = stream.getVideoTracks()[0];
       if (screenTrack) {
-        screenTrack.contentHint = frameRate >= 30 ? "motion" : "detail";
+        screenTrack.contentHint = "text";
       }
       localStreamRef.current = stream;
       const newRoomId = crypto.randomUUID();
@@ -282,32 +288,31 @@ export default function StreamApp() {
         peersRef.current.set(viewerId, peer);
         setViewerCount(peersRef.current.size);
         for (const track of stream.getTracks()) {
-          const sender = peer.addTrack(track, stream);
-          if (track.kind === "video") {
-            const parameters = sender.getParameters();
-            parameters.encodings = [
+          if (track.kind !== "video") {
+            peer.addTrack(track, stream);
+            continue;
+          }
+
+          const { sender } = peer.addTransceiver(track, {
+            direction: "sendonly",
+            streams: [stream],
+            sendEncodings: [
               {
-                ...parameters.encodings?.[0],
-                maxBitrate:
-                  resolution === "1080p"
-                    ? frameRate === 60
-                      ? 4_500_000
-                      : 3_000_000
-                    : frameRate === 60
-                      ? 3_000_000
-                      : 2_000_000,
+                maxBitrate: screenBitrates[resolution][frameRate],
                 maxFramerate: frameRate,
+                scaleResolutionDownBy: 1,
               },
-            ];
-            parameters.degradationPreference = "maintain-framerate";
-            try {
-              await sender.setParameters(parameters);
-            } catch (encodingError) {
-              console.warn(
-                "O navegador não aplicou o perfil de transmissão otimizado:",
-                encodingError,
-              );
-            }
+            ],
+          });
+          const parameters = sender.getParameters();
+          parameters.degradationPreference = "maintain-resolution";
+          try {
+            await sender.setParameters(parameters);
+          } catch (encodingError) {
+            console.warn(
+              "O navegador não aplicou a preferência de preservar a resolução:",
+              encodingError,
+            );
           }
         }
         peer.onicecandidate = (event) => {
@@ -760,8 +765,9 @@ export default function StreamApp() {
                 </span>
               </label>
               <p className="settings-hint">
-                720p e 30 FPS são recomendados para reduzir travamentos. A
-                disponibilidade de áudio depende do navegador e da aba escolhida.
+                Para leitura de texto, use 1080p. Se a conexão oscilar, tente
+                15 FPS para preservar a resolução. A disponibilidade de áudio
+                depende do navegador e da aba escolhida.
               </p>
             </div>
           )}
