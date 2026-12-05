@@ -1,0 +1,25 @@
+A Janja pediu o bloqueio do Discord. Eu só queria compartilhar minha tela com os amigos. 😅
+
+Depois da suspensão dos recursos de vídeo e compartilhamento de tela pela ANPD, resolvi transformar essa necessidade em um projeto: o Tela Livre.
+
+A proposta é simples: escolher uma tela, gerar um link e enviar para quem vai assistir. Tudo direto no navegador, sem instalar aplicativos.
+
+O que já funciona:
+→ Compartilhamento de tela, janela ou aba.
+→ Resolução de 720p ou 1080p e opções de 15, 30 ou 60 FPS.
+→ Áudio da tela/aba opcional, quando o navegador permite, sem capturar o microfone.
+→ Entrada por link ou código da sala.
+→ Visualização em tela cheia e encerramento pelo transmissor.
+
+Por trás: Next.js, React e TypeScript na interface, WebRTC para enviar o vídeo diretamente entre os participantes e Supabase Realtime para coordenar as conexões. A publicação roda no GitHub Pages com GitHub Actions.
+
+É um MVP para pequenos grupos: o upload do transmissor cresce com a audiência e algumas redes ainda precisam de uma solução com TURN.
+
+Uma necessidade cotidiana virou uma oportunidade de colocar WebRTC em prática e entregar algo utilizável.
+
+Teste: https://felipe-santos-swengineer.github.io/tela-livre/
+Código: https://github.com/felipe-santos-swengineer/tela-livre
+
+Quem testar, me conta como foi — principalmente a qualidade e a estabilidade da transmissão!
+
+#DesenvolvimentoWeb #WebRTC #NextJS #React #Projetos
